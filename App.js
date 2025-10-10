@@ -6,7 +6,7 @@ import { AppProvider } from "./src/context/AppContext";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 
-// Screens
+// Screens - Patient
 import RoleSelection from "./src/pages/RoleSelection";
 import MainMenu from "./src/pages/MainMenu";
 import EmergencyContact from "./src/pages/EmergencyContact";
@@ -21,7 +21,13 @@ import FamilyPictures from "./src/components/Pictures/FamilyPictures";
 import AddFamilyMember from "./src/components/Pictures/AddFamilyMember";
 import DailyCalendar from "./src/components/Daily/DailyCalendar";
 import DailyTasks from "./src/components/Daily/DailyTasks";
-import GeoFencing from "./src/pages/GeoFencing"; // ✅ NEW
+import GeoFencing from "./src/pages/GeoFencing";
+
+// Screens - Caregiver
+import CareHome from "./src/caregiver/careHome";
+import UnfinishedTasks from "./src/caregiver/UnfinishedTasks";
+import GameScores from "./src/caregiver/GameScores";
+import LiveLocation from "./src/caregiver/LiveLocation";
 
 const Stack = createNativeStackNavigator();
 
@@ -125,6 +131,26 @@ export default function App() {
           <Stack.Screen
             name="GeoFencing"
             component={GeoFencing}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="CareHome"
+            component={CareHome}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="UnfinishedTasks"
+            component={UnfinishedTasks}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="GameScores"
+            component={GameScores}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="LiveLocation"
+            component={LiveLocation}
             options={{ headerShown: false }}
           />
         </Stack.Navigator>

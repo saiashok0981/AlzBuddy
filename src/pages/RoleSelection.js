@@ -12,8 +12,8 @@ const RoleSelection = () => {
     setUserRole(role);
     if (role === "patient") {
       navigation.navigate("MainMenu");
-    } else {
-      navigation.navigate("CaretakerDashboard");
+    } else if (role === "caregiver") {
+      navigation.navigate("CareHome");
     }
   };
 
@@ -34,11 +34,11 @@ const RoleSelection = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.roleButton, styles.caretaker]}
-          onPress={() => handleRoleSelection("caretaker")}
+          style={[styles.roleButton, styles.caregiver]}
+          onPress={() => handleRoleSelection("caregiver")}
         >
           <Text style={styles.buttonIcon}>👨‍⚕️</Text>
-          <Text style={styles.buttonText}>I am a Caretaker</Text>
+          <Text style={styles.buttonText}>I am a Caregiver</Text>
         </TouchableOpacity>
       </View>
 
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   patient: {
     backgroundColor: "#cce5ff",
   },
-  caretaker: {
+  caregiver: {
     backgroundColor: "#e6ffe6",
   },
   buttonIcon: {

@@ -38,6 +38,8 @@ Notifications.setNotificationHandler({
 const DailyTasks = ({ route, navigation }) => {
   const { date } = route.params;
   const STORAGE_KEY = "daily_tasks";
+  const UNFINISHED_REMINDERS_KEY = "unfinished_reminders";
+  const CAREGIVER_ADDED_TASKS_KEY = "caregiver_added_tasks";
 
   const [task, setTask] = useState("");
   const [description, setDescription] = useState("");
@@ -51,6 +53,7 @@ const DailyTasks = ({ route, navigation }) => {
   useEffect(() => {
     loadTasks();
     requestNotificationPermission();
+    scheduleNightNotification();
 
     if (Voice) {
       Voice.onSpeechResults = (event) => {
@@ -84,6 +87,40 @@ const DailyTasks = ({ route, navigation }) => {
         const allTasks = JSON.parse(stored);
         setTasks(allTasks[date] || []);
       }
+
+      // Also load caregiver-added tasks for this date
+      const caregiverStored = await AsyncStorage.getItem(
+        CAREGIVER_ADDED_TASKS_KEY
+      );
+      if (caregiverStored) {
+        const allCaregiverTasks = JSON.parse(caregiverStored);
+        const todaysCaregiverTasks = allCaregiverTasks.filter(
+          (task) => task.date === date
+        );
+        
+        // Merge caregiver tasks with regular tasks
+        if (todaysCaregiverTasks.length > 0) {
+          const stored2 = await AsyncStorage.getItem(STORAGE_KEY);
+          const allTasks2 = stored2 ? JSON.parse(stored2) : {};
+          const currentTasks = allTasks2[date] || [];
+          
+          // Add caregiver tasks if not already present
+          const mergedTasks = [
+            ...currentTasks,
+            ...todaysCaregiverTasks.filter(
+              (ct) =>
+                !currentTasks.some(
+                  (t) =>
+                    t.text === ct.text &&
+                    t.time === ct.time &&
+                    t.addedByCaregiver
+                )
+            ),
+          ];
+          
+          setTasks(mergedTasks);
+        }
+      }
     } catch (e) {
       console.error("Failed to load tasks", e);
     }
@@ -99,6 +136,58 @@ const DailyTasks = ({ route, navigation }) => {
     } catch (e) {
       console.error("Failed to save tasks", e);
     }
+  };
+
+  const scheduleNightNotification = async () => {
+    // Schedule notification for 12:00 AM (00:00) every day
+    const trigger = {
+      hour: 0,
+      minute: 0,
+      repeats: true,
+    };
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Daily Task Summary",
+        body: "Check unfinished tasks from today",
+        data: { type: "night_summary" },
+      },
+      trigger,
+    });
+  };
+
+  const scheduleReminderNotifications = async (taskItem, reminderCount = 1) => {
+    if (!taskItem.time) return [];
+
+    const [hours, minutes] = taskItem.time.split(":").map(Number);
+    const reminderIds = [];
+
+    // Schedule 3 reminders, each 5 minutes apart
+    for (let i = 0; i < 3; i++) {
+      const reminderTime = new Date();
+      reminderTime.setHours(hours, minutes + (i * 5), 0);
+
+      if (reminderTime < new Date()) {
+        reminderTime.setDate(reminderTime.getDate() + 1);
+      }
+
+      const id = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "Task Reminder",
+          body: `⏰ You haven't finished: ${taskItem.text}. (Reminder ${i + 1}/3)`,
+          data: {
+            taskText: taskItem.text,
+            taskDescription: taskItem.description,
+            reminderNumber: i + 1,
+          },
+        },
+        trigger: reminderTime,
+      });
+
+      reminderIds.push(id);
+    }
+
+    return reminderIds;
   };
 
   const scheduleNotification = async (taskItem) => {
@@ -122,6 +211,10 @@ const DailyTasks = ({ route, navigation }) => {
         body: taskItem.description
           ? `${taskItem.text}: ${taskItem.description}`
           : taskItem.text,
+        data: {
+          taskText: taskItem.text,
+          taskDescription: taskItem.description,
+        },
       },
       trigger,
     });
@@ -141,6 +234,7 @@ const DailyTasks = ({ route, navigation }) => {
       time: formattedTime,
       done: false,
       notificationId: "",
+      reminderNotificationIds: [],
     };
 
     if (editingIndex !== null) {
@@ -174,14 +268,107 @@ const DailyTasks = ({ route, navigation }) => {
     setTime(d);
   };
 
+  const saveUnfinishedTask = async (taskItem) => {
+    try {
+      const stored = await AsyncStorage.getItem(UNFINISHED_REMINDERS_KEY);
+      const unfinishedTasks = stored ? JSON.parse(stored) : [];
+
+      // Check if task already exists (avoid duplicates)
+      const exists = unfinishedTasks.some(
+        (t) => t.text === taskItem.text && t.dateNotMarked === date
+      );
+
+      if (!exists) {
+        const unfinishedTask = {
+          ...taskItem,
+          dateNotMarked: date,
+          timestamp: new Date().toISOString(),
+        };
+
+        unfinishedTasks.push(unfinishedTask);
+        await AsyncStorage.setItem(
+          UNFINISHED_REMINDERS_KEY,
+          JSON.stringify(unfinishedTasks)
+        );
+      }
+    } catch (e) {
+      console.error("Failed to save unfinished task", e);
+    }
+  };
+
+  const saveCompletedTask = async (taskItem) => {
+    try {
+      const stored = await AsyncStorage.getItem("completed_tasks");
+      const completedTasks = stored ? JSON.parse(stored) : [];
+
+      const completedTask = {
+        ...taskItem,
+        date: date,
+        completedBy: "patient",
+        completedAt: new Date().toISOString(),
+      };
+
+      completedTasks.push(completedTask);
+      await AsyncStorage.setItem("completed_tasks", JSON.stringify(completedTasks));
+    } catch (e) {
+      console.error("Failed to save completed task", e);
+    }
+  };
+
   const toggleTask = async (index) => {
     const updatedTasks = [...tasks];
+    const taskItem = updatedTasks[index];
+
     updatedTasks[index].done = !updatedTasks[index].done;
 
     if (updatedTasks[index].done && updatedTasks[index].notificationId) {
+      // Task marked as DONE
       await Notifications.cancelScheduledNotificationAsync(
         updatedTasks[index].notificationId
       );
+
+      // Cancel reminder notifications if any
+      if (
+        updatedTasks[index].reminderNotificationIds &&
+        updatedTasks[index].reminderNotificationIds.length > 0
+      ) {
+        for (const reminderId of updatedTasks[index].reminderNotificationIds) {
+          await Notifications.cancelScheduledNotificationAsync(reminderId);
+        }
+      }
+
+      // Save to completed tasks for caregiver to see
+      await saveCompletedTask(taskItem);
+
+      // Remove from unfinished tasks if it was there
+      try {
+        const unfinishedStored = await AsyncStorage.getItem(
+          UNFINISHED_REMINDERS_KEY
+        );
+        if (unfinishedStored) {
+          const allUnfinished = JSON.parse(unfinishedStored);
+          const filtered = allUnfinished.filter(
+            (t) =>
+              !(
+                t.text === taskItem.text &&
+                t.dateNotMarked === date
+              )
+          );
+          await AsyncStorage.setItem(
+            UNFINISHED_REMINDERS_KEY,
+            JSON.stringify(filtered)
+          );
+        }
+      } catch (e) {
+        console.error("Failed to remove from unfinished", e);
+      }
+    } else if (!updatedTasks[index].done) {
+      // Task marked as INCOMPLETE, schedule reminder notifications
+      const reminderIds = await scheduleReminderNotifications(taskItem);
+      updatedTasks[index].reminderNotificationIds = reminderIds;
+
+      // Save this task to unfinished tasks for caregiver
+      await saveUnfinishedTask(taskItem);
     }
 
     saveTasks(updatedTasks);
@@ -224,20 +411,67 @@ const DailyTasks = ({ route, navigation }) => {
     setListening(false);
   };
 
+  const deleteTask = async (index) => {
+    const taskToDelete = tasks[index];
+
+    // Cancel notifications
+    if (taskToDelete.notificationId) {
+      await Notifications.cancelScheduledNotificationAsync(
+        taskToDelete.notificationId
+      );
+    }
+
+    if (
+      taskToDelete.reminderNotificationIds &&
+      taskToDelete.reminderNotificationIds.length > 0
+    ) {
+      for (const reminderId of taskToDelete.reminderNotificationIds) {
+        await Notifications.cancelScheduledNotificationAsync(reminderId);
+      }
+    }
+
+    const updatedTasks = tasks.filter((_, i) => i !== index);
+    saveTasks(updatedTasks);
+  };
+
   const renderItem = ({ item, index }) => (
     <View style={styles.taskItem}>
       <TouchableOpacity onPress={() => toggleTask(index)} style={{ flex: 1 }}>
         <Text style={[styles.taskText, item.done && styles.doneText]}>
           {item.done ? "✅ " : "⬜ "} {item.text}{" "}
           {item.time && <Text style={styles.timeText}>({item.time})</Text>}
+          {item.addedByCaregiver && (
+            <Text style={styles.caregiverBadge}> [Added by Caregiver]</Text>
+          )}
         </Text>
         {item.description ? (
           <Text style={styles.descText}>{item.description}</Text>
         ) : null}
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => editTask(index)} style={styles.editBtn}>
-        <Text style={{ color: "#fff" }}>Edit</Text>
-      </TouchableOpacity>
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity onPress={() => editTask(index)} style={styles.editBtn}>
+          <Text style={{ color: "#fff", fontSize: 12 }}>Edit</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() =>
+            Alert.alert(
+              "Delete Task",
+              "Are you sure?",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete",
+                  style: "destructive",
+                  onPress: () => deleteTask(index),
+                },
+              ]
+            )
+          }
+          style={[styles.editBtn, { backgroundColor: "#ef4444", marginLeft: 8 }]}
+        >
+          <Text style={{ color: "#fff", fontSize: 12 }}>Delete</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 
@@ -383,6 +617,10 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 6,
   },
+  buttonContainer: {
+    flexDirection: "row",
+    gap: 4,
+  },
   summaryButton: {
     backgroundColor: "#10b981",
     padding: 14,
@@ -416,6 +654,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   voiceButtonText: { color: "#fff", fontWeight: "bold" },
+  caregiverBadge: {
+    fontSize: 12,
+    color: "#2196F3",
+    fontStyle: "italic",
+    fontWeight: "bold",
+  },
 });
-
 export default DailyTasks;
