@@ -1,7 +1,11 @@
 {
   "expo": {
-    "name": "alzBuddy-new",
-    "slug": "alzBuddy-new",
+    "name": "alzzbuddy-app",
+    "slug": "alzzbuddy-app",
+    "extra": {
+      "SMS_API_URL": "https://YOUR_DEPLOYED_DOMAIN.com",
+      "SMS_API_KEY": "super-secret-long-random-key"
+    },
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +17,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,6 +32,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-speech-recognition",
+      "expo-web-browser"
+    ]
   }
 }
