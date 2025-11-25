@@ -22,6 +22,8 @@ import AddFamilyMember from "./src/components/Pictures/AddFamilyMember";
 import DailyCalendar from "./src/components/Daily/DailyCalendar";
 import DailyTasks from "./src/components/Daily/DailyTasks";
 import GeoFencing from "./src/pages/GeoFencing";
+import ObjectHuntSetup from "./src/caregiver/ObjectHuntSetup";
+import ObjectHuntGame from "./src/components/Games/ObjectHuntGame";
 
 // Screens - Caregiver
 import CareHome from "./src/caregiver/careHome";
@@ -152,6 +154,16 @@ export default function App() {
             name="LiveLocation"
             component={LiveLocation}
             options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ObjectHuntSetup" 
+            component={ObjectHuntSetup} 
+            options={{ headerShown: false }} 
+          />
+          <Stack.Screen 
+            name="ObjectHuntGame" 
+            component={ObjectHuntGame} 
+            options={{ headerShown: false }} 
           />
         </Stack.Navigator>
       </NavigationContainer>

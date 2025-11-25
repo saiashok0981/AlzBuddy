@@ -14,6 +14,10 @@ const GameMenu = () => {
     navigation.navigate("MatchingGame");
   };
 
+  const handleScavengerHuntClick = () => {
+    navigation.navigate("ObjectHuntGame");
+  };
+
   const handleBackClick = () => {
     navigation.navigate("MainMenu");
   };
@@ -50,6 +54,19 @@ const GameMenu = () => {
             <View>
               <Text style={styles.gameTitle}>Matching Game</Text>
               <Text style={styles.gameDescription}>Find and match related pairs</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* Scavenger Hunt Game - NEW */}
+        <TouchableOpacity style={styles.gameCard} onPress={handleScavengerHuntClick}>
+          <View style={styles.gameCardContent}>
+            <View style={[styles.gameIcon, { backgroundColor: "#fff7ed" }]}>
+              <Text style={styles.iconText}>🕵️</Text>
+            </View>
+            <View>
+              <Text style={styles.gameTitle}>Scavenger Hunt</Text>
+              <Text style={styles.gameDescription}>Find real objects in your room!</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -98,7 +115,7 @@ const styles = StyleSheet.create({
   },
   gameOptions: {
     flexDirection: "column",
-    gap: 16, // works in RN 0.76+
+    gap: 16,
   },
   gameCard: {
     backgroundColor: "white",

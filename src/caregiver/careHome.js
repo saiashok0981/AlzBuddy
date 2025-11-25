@@ -35,6 +35,14 @@ const CareHome = () => {
       description: "View patient's game performance",
       path: "GameScores",
     },
+    // --- NEW FEATURE ADDED HERE ---
+    {
+      id: "hunt",
+      title: "Setup Scavenger Hunt",
+      icon: "🔍",
+      description: "Add items for patient to find",
+      path: "ObjectHuntSetup",
+    },
   ];
 
   const goHome = () => {
@@ -42,12 +50,9 @@ const CareHome = () => {
   };
 
   const handleFeaturePress = (feature) => {
-    if (feature.path === "UnfinishedTasks") {
-      navigation.navigate("UnfinishedTasks");
-    } else if (feature.path === "LiveLocation") {
-      navigation.navigate("LiveLocation");
-    } else if (feature.path === "GameScores") {
-      navigation.navigate("GameScores");
+    // Updated logic to handle any path dynamically
+    if (feature.path) {
+      navigation.navigate(feature.path);
     } else {
       Alert.alert(
         "Coming Soon",
@@ -99,23 +104,6 @@ const CareHome = () => {
               </View>
             </TouchableOpacity>
           ))}
-        </View>
-
-        {/* Info Section */}
-        <View style={styles.infoSection}>
-          <Text style={styles.infoTitle}>Available Features:</Text>
-          <Text style={styles.infoBullet}>
-            • 📍 <Text style={styles.bold}>Live Location</Text> - Real-time GPS
-            tracking on interactive map
-          </Text>
-          <Text style={styles.infoBullet}>
-            • 📋 <Text style={styles.bold}>Unfinished Tasks</Text> - Access
-            tasks patient didn't complete after 3 reminders
-          </Text>
-          <Text style={styles.infoBullet}>
-            • 🎮 <Text style={styles.bold}>Game Scores</Text> - Monitor
-            cognitive game performance
-          </Text>
         </View>
       </ScrollView>
     </View>
@@ -216,28 +204,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "#4f46e5",
     fontWeight: "bold",
-  },
-  infoSection: {
-    backgroundColor: "#f0f4ff",
-    borderRadius: 12,
-    padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: "#4f46e5",
-  },
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#333",
-    marginBottom: 12,
-  },
-  infoBullet: {
-    fontSize: 14,
-    color: "#555",
-    marginBottom: 8,
-    lineHeight: 20,
-  },
-  bold: {
-    fontWeight: "bold",
-    color: "#2e3e50",
   },
 });
